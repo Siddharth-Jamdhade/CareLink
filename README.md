@@ -11,6 +11,31 @@
 
 > **"₹50 band. One tap. Every mother's story — safe, digital, connected."**
 
+## Avishkaar Season 4 submission
+
+**Open Innovation · PS 16**
+
+**Solo participant:** Siddharth Jamdhade, 3rd Year B.Tech IoT, YCCE Nagpur
+
+CareLink brings prescriptions, lab reports, and visit history into a searchable patient record. The demo follows a document from upload and AI extraction through clinician review, then shows how the patient or an authorised care team can access the record.
+
+| For judges | Access |
+| --- | --- |
+| Recorded walkthrough | [Watch the CareLink demo](https://youtu.be/RzEaBLXmE18) |
+| Hospital workspace | [Open the hospital portal](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/) |
+| Patient web app | [Open CareLink Mobile](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/mobile) |
+| Patient app download | [Download from Google Drive](https://drive.google.com/file/d/102eFf-HNI3LVJxeFSqcLBEMYBeOta3Dh/view?usp=drive_link) |
+
+Start with the recorded walkthrough. To try the live workflow with authorised demo accounts, upload a synthetic record in the hospital portal, review the extracted fields, and check the same record in the linked patient account.
+
+### Development history
+
+- [Added the mobile app and cloud deployment](https://github.com/Siddharth-Jamdhade/CareLink/commit/d5289348fc3da713e731b301638e70eaf5cb3aac)
+- [Added the 3D pregnancy-stage view, movement diary, and cloud data support](https://github.com/Siddharth-Jamdhade/CareLink/commit/26b5af848e6fff6deeae0f31015cd95ce0f8d7b2)
+- [Updated the hospital portal UI](https://github.com/Siddharth-Jamdhade/CareLink/commit/a45b5f95dc593167b125ace69266c80b24e5325a)
+- [Simplified the RAG review layout](https://github.com/Siddharth-Jamdhade/CareLink/commit/dd3d7ecd04911b44ffdebebc8a19e566d35bbef6)
+- [Fixed the stalled analysis loading state](https://github.com/Siddharth-Jamdhade/CareLink/commit/ca8fdfe6741c7bef849c4adcc76e0be0dc6fa364)
+
 ---
 
 ## 🔗 Try the Live Project
