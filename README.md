@@ -11,6 +11,20 @@
 
 > **"₹50 band. One tap. Every mother's story — safe, digital, connected."**
 
+## Future Health Digital Innovation Challenge
+
+**Population Health · Closing the Screening-to-Care Loop**
+
+CareLink connects paper antenatal-care records to verified data entry, patient follow-up, and documented closure. The prototype combines a ₹50 NFC wristband with clinician-reviewed extraction and RAG-assisted forms.
+
+| For reviewers | Start here |
+| --- | --- |
+| Demo video | [Watch the challenge walkthrough](https://drive.google.com/file/d/1Asm9NFfQTjnQf7w_SfjCVBVm0M9cfJU2/view?usp=drive_link) |
+| Submission deck | [Download the public PowerPoint](docs/future-health/CareLink-Future-Health-Submission.pptx) |
+| Evidence and workflow | [Read the reviewer guide](docs/future-health/README.md) |
+
+A doctor checked the AI-extracted information in four real-patient app tests. The team reports 95–98% correct extraction in those tests. The reviewer guide describes the nurse save path, the doctor queue for flagged entries, and the proposed pilot.
+
 ## Avishkaar Season 4 submission
 
 **Open Innovation · PS 16**
