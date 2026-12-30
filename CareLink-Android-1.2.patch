@@ -773,13 +773,14 @@ index 0000000..1015ea7
 +}
 diff --git a/carelink-handoff/frontend/carelink-app/patient/build-android.ps1 b/carelink-handoff/frontend/carelink-app/patient/build-android.ps1
 new file mode 100644
-index 0000000..9aa74f8
+index 0000000..ca30f63
 --- /dev/null
 +++ b/carelink-handoff/frontend/carelink-app/patient/build-android.ps1
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,32 @@
 +$ErrorActionPreference="Stop"
 +$PSNativeCommandUseErrorActionPreference=$true
-+Set-Location (Split-Path $PSScriptRoot -Parent)
++Push-Location (Split-Path $PSScriptRoot -Parent)
++try {
 +New-Item -ItemType Directory -Force build/patient-sdk/dex,build/patient-sdk/classes | Out-Null
 +node patient/build.cjs
 +$jdk="$env:JAVA_HOME\bin"
@@ -788,9 +789,16 @@ index 0000000..9aa74f8
 +$api="$sdk\platforms\android-36\android.jar"
 +$src=(Resolve-Path android/app/src/main).Path
 +Set-Location build/patient-sdk
++# The standalone SDK build uses platform themes and only the patient resources.
++New-Item -ItemType Directory -Force res/drawable,res/values,assets/carelink | Out-Null
++Copy-Item "$src\res\drawable\carelink_mark.xml" res/drawable/
++Copy-Item "$src\res\values\strings.xml" res/values/
++foreach ($file in "origin.txt","patient.js","patient.css","index.html","care-mother.webp","growth-v2.bin","growth-v2.webp") {
++    Copy-Item "$src\assets\carelink\$file" assets/carelink/
++}
 +(Get-Content "$src\AndroidManifest.xml" -Raw).Replace('<manifest xmlns:android=', '<manifest package="in.carelink.mobile" xmlns:android=') | Set-Content AndroidManifest.xml -Encoding utf8
-+& "$bt\aapt2.exe" compile --dir "$src\res" -o resources.zip
-+& "$bt\aapt2.exe" link -o base.apk -I $api --manifest AndroidManifest.xml -A "$src\assets" --min-sdk-version 24 --target-sdk-version 36 --version-code 3 --version-name 1.2 resources.zip
++& "$bt\aapt2.exe" compile --dir res -o resources.zip
++& "$bt\aapt2.exe" link -o base.apk -I $api --manifest AndroidManifest.xml -A assets --min-sdk-version 24 --target-sdk-version 36 --version-code 3 --version-name 1.2 resources.zip
 +& "$jdk\javac.exe" -encoding UTF-8 --release 11 -cp $api -d classes "$src\java\in\carelink\mobile\MainActivity.java"
 +& "$jdk\jar.exe" cf classes.jar -C classes .
 +& "$jdk\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --min-api 24 --lib $api --output dex classes.jar
@@ -800,7 +808,7 @@ index 0000000..9aa74f8
 +& "$jdk\java.exe" -jar "$bt\lib\apksigner.jar" sign --ks "$env:USERPROFILE\.android\debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out $out aligned.apk
 +& "$jdk\java.exe" -jar "$bt\lib\apksigner.jar" verify --print-certs $out
 +& "$bt\aapt2.exe" dump badging $out | Select-String "package:|sdkVersion|application-label:|uses-permission"
-+
++} finally { Pop-Location }
 diff --git a/carelink-handoff/frontend/carelink-app/patient/build.cjs b/carelink-handoff/frontend/carelink-app/patient/build.cjs
 new file mode 100644
 index 0000000..455d657

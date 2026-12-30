@@ -12,21 +12,19 @@ The APK packages the React screens, styles, educational WebGL model, preview ima
 
 The patient website and its hosted download are managed separately. This Android release does not change the deployed website, hospital staff sign-in, database schema, or clinical records. The existing hospital access controls still apply. The educational model covers weeks 12–40 and is not a patient scan.
 
-## Build from the source patch
+## Build from main
 
-From the repository root, run the following once if the patient directory is absent. The patch contains the source changes and three binary assets. It applies to the Android files at commit `e3565d5`.
+The source and model files are included in the repository. Use PowerShell 7.3 or newer, Node.js, a JDK with JAVA_HOME set, and Android SDK platform 36 and build-tools 36.0.0 with ANDROID_HOME set. Use an existing Android debug keystore. Never commit a keystore. A different signer cannot update this build in place.
 
 ```powershell
-git apply --check CareLink-Android-1.2.patch
-git apply CareLink-Android-1.2.patch
 cd carelink-handoff/frontend/carelink-app
-npm install --legacy-peer-deps
 npm --prefix patient install
-cd android
-.\gradlew.bat assembleDebug
+.\patient\build-android.ps1
 ```
 
-For the same lightweight SDK build used for the uploaded artifact, run `patient/build-android.ps1` from the app folder after installing the patient dependencies. Set JAVA_HOME and ANDROID_HOME, install build-tools 36.0.0 and platform 36, and use an existing Android debug keystore. Never commit a keystore. A different signer cannot update this build in place.
+The APK is written to `build/patient-sdk/CareLink-Patient-1.2.apk`. The Gradle build also runs the patient bundler before building the app. For a fresh Gradle setup, install the parent dependencies and run `npx cap update android` to generate the Capacitor plugin project.
+
+The standalone [patch](CareLink-Android-1.2.patch) is for the earlier tree at `e3565d5` only. Skip it on current main.
 
 ## Verification
 
