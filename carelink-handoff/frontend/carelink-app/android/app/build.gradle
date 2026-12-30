@@ -7,8 +7,8 @@ android {
         applicationId "in.carelink.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -52,3 +52,13 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Package only the authenticated patient client; the staff frontend is separate.
+def patientBundle = tasks.register('bundlePatient', Exec) {
+    workingDir file('../../patient')
+    commandLine 'node', 'build.cjs'
+    inputs.files(fileTree('../../patient') { exclude 'node_modules/**' })
+    outputs.dir file('src/main/assets/carelink')
+}
+preBuild.dependsOn(patientBundle)
+
