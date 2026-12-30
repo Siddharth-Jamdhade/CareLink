@@ -1,0 +1,216 @@
+html,body{margin:0;padding:0;background:#edf4f3}button,input{font:inherit}svg,img{display:block}
+/* Patient-only styles. Keep independent of hospital layout. */
+.cp-app{--ink:#182f31;--teal:#006e65;--dim:#506568;--line:#dfe8e6;--mint:#e0f4ee;--paper:#f5f8f7;--rose:#ad4b45;color:var(--ink);background:var(--paper);min-height:100dvh;font:400 1rem/1.5 'Inter',system-ui,sans-serif;overflow-wrap:anywhere;color-scheme:light}
+.cp-app *{box-sizing:border-box}
+.cp-app :is(h1,h2,h3,h4,p,ul,dl,dt,dd){margin:0;color:inherit}
+.cp-app h1{font-size:1.8rem;letter-spacing:-.042em;line-height:1.18;font-weight:750;margin:6px 0 4px}
+.cp-app h2{font-size:1.34rem;font-weight:720;line-height:1.25;letter-spacing:-.032em}
+.cp-app h3{display:flex;align-items:center;gap:9px;font-size:1.12rem;line-height:1.4;letter-spacing:-.022em;font-weight:680}
+.cp-app h4,.cp-app p,.cp-app li,.cp-app dd,.cp-app dt{font-size:1rem;line-height:1.5}
+.cp-app ul{padding-left:20px;list-style:disc}
+.cp-app li{padding-left:3px;margin-bottom:7px}
+.cp-app li::marker{color:var(--teal)}
+.cp-app a{color:var(--teal);font-weight:650;display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-size:.9375rem;max-width:100%}
+.cp-app svg{flex:none;vertical-align:middle}
+.cp-app button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);min-height:46px;gap:8px;padding:9px 13px;background:white;color:var(--teal);font-size:.9375rem;font-weight:650;line-height:1.35;border-radius:14px;cursor:pointer;box-shadow:none;transform:none;text-align:center;transition:background .16s}
+.cp-app button:hover{border-color:#b7d4cc;box-shadow:none;transform:none}
+.cp-app button:active{filter:brightness(.95)}
+.cp-app button:disabled{cursor:default;opacity:.52}
+.cp-app :is(button,summary,input,a,canvas):focus-visible{outline:3px solid #088b7d;outline-offset:3px}
+.cp-app small,.cp-app .cp-muted,.cp-app .cp-footer,.cp-app dt{color:var(--dim);font-weight:400;font-size:.9rem;line-height:1.5}
+.cp-app .cp-error{color:#982c39;background:#fff0ed;padding:12px 14px;border-radius:12px}
+.cp-app .cp-brand{display:flex;align-items:center;gap:7px;font-size:1.4rem;letter-spacing:-.055em;font-weight:800;color:#095c55;line-height:1.25}
+.cp-brand svg{color:#dc7061;transform:rotate(-10deg)}
+.cp-app .cp-header,.cp-app .cp-row,.cp-app .cp-identity,.cp-header>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cp-app .cp-header,.cp-app .cp-main,.cp-app .cp-nav{width:min(100%,680px);margin:0 auto}
+.cp-app .cp-header{padding:calc(13px + env(safe-area-inset-top)) 20px 5px}
+.cp-header button{width:44px;min-height:44px;padding:0;border:0;background:transparent}
+.cp-header .cp-avatar,.cp-identity>span,.cp-identity>img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--mint);display:grid;place-items:center;overflow:hidden;font-size:1.12rem;color:var(--teal);flex:none}
+.cp-avatar img{width:100%;height:100%;object-fit:cover}
+.cp-app .cp-main{display:flex;flex-direction:column;gap:15px;padding:11px 18px calc(110px + env(safe-area-inset-bottom))}
+.cp-app .cp-card,.cp-app .cp-hero,.cp-app .cp-welcome{border-radius:22px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px #244e4510;display:flex;align-items:stretch;flex-direction:column;gap:12px;padding:19px;color:var(--ink);text-align:left;min-width:0}
+.cp-app .cp-hero{padding:0;overflow:hidden;gap:0;border-color:#f0e3dd}
+.cp-cover,.cp-banner{background:#ffebe6 url('./care-mother.webp') right center/cover no-repeat;position:relative;isolation:isolate}
+.cp-cover:before,.cp-banner:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#ffebe6 1%,#ffebe6ed 32%,transparent 65%)}
+.cp-cover{min-height:192px;padding:22px 0 17px 20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.cp-app .cp-kicker{font-size:.875rem;color:#874236;background:#ffffffd4;border-radius:30px;padding:4px 11px;font-weight:650}
+.cp-cover h2{font-size:clamp(1.7rem,7.7vw,2.3rem);letter-spacing:-.045em;margin:8px 0 0;line-height:1.14;max-width:58%}
+.cp-cover h2 small{display:block;font-size:1rem;font-weight:550;color:#70453b}
+.cp-cover p{font-size:.875rem;color:#624b48;margin-top:13px}
+.cp-cover strong{font-size:1.13rem}
+.cp-track{padding:16px 20px}
+.cp-track progress{display:block;width:100%;height:8px;appearance:none;overflow:hidden;border:0;border-radius:16px;background:#e7eeeb;accent-color:var(--teal)}
+.cp-track progress::-webkit-progress-bar{background:#e7eeeb}
+.cp-track progress::-webkit-progress-value{background:#088579;border-radius:16px}
+.cp-track progress::-moz-progress-bar{background:#088579}
+.cp-track .cp-row{font-size:.813rem;color:var(--dim);margin-top:5px}
+.cp-track p{font-size:.93rem;margin-top:7px;font-weight:550}
+.cp-app .cp-notice{background:var(--mint);padding:11px 15px;border-radius:16px;font-size:.95rem;color:#114c43;font-weight:600}
+.cp-app .cp-notice button,.cp-app .cp-primary,.cp-app .mint{background:var(--teal);border:0;color:white}
+.cp-app .cp-next,.cp-app .cp-feature,.cp-app .cp-appointment{display:flex;align-items:center;flex-direction:row;justify-content:flex-start;gap:13px;text-align:left;font-size:.9rem;font-weight:450;color:var(--dim);padding:16px}
+.cp-next>span:nth-child(2),.cp-feature>span{display:grid;gap:2px;flex:1;min-width:0}
+.cp-app .cp-next strong,.cp-app .cp-feature strong,.cp-shortcut strong{color:var(--ink);font-size:1.08rem;letter-spacing:-.018em;font-weight:700}
+.cp-tile{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:var(--teal);background:var(--mint);flex:none}
+.cp-app .cp-feature{background:linear-gradient(115deg,#ffe2d7,#fff3ee);border:1px solid #f4dfd8;border-radius:21px;padding:0 17px 0 3px;color:#80443c;min-height:110px}
+.cp-feature img{width:32%;max-width:130px;height:108px;object-fit:contain;filter:drop-shadow(1px 5px 6px #9a423529)}
+.cp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cp-app .cp-shortcut{align-items:flex-start;gap:5px;padding:16px;font-size:.9rem;font-weight:450;color:var(--dim)}
+.cp-shortcut svg,.cp-contacts svg{color:var(--teal);width:22px}
+.cp-shortcut:nth-child(2) svg{color:var(--rose)}
+.cp-contacts a{font-size:1rem}
+.cp-app .cp-identity{justify-content:flex-start}
+.cp-app .cp-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:10;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px #29474109;padding:7px 5px calc(8px + env(safe-area-inset-bottom))}
+.cp-app .cp-nav button{display:flex;flex-direction:column;gap:5px;border:0;border-radius:16px;background:none;color:var(--dim);font-weight:500;font-size:.8125rem;padding:8px 0;min-height:60px}
+.cp-app .cp-nav button span{margin:0;padding:0;background:none;font-size:inherit;line-height:1.3;color:inherit}
+.cp-app .cp-nav button[aria-current],.cp-app .cp-avatar[aria-current]{color:#005c51;background:#daf4ec;font-weight:700}
+.cp-app .cp-footer{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.813rem}
+.cp-app .cp-growth{padding:14px;gap:12px}
+.cp-growth .cp-row{padding:0 3px;min-height:46px}
+.cp-growth .cp-kicker{background:var(--mint);color:var(--teal)}
+.cp-scene{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 33% 30%,#c97867 0%,#9a4b50 36%,#682c42 70%,#421c36 100%);display:grid;justify-items:center}
+.cp-stage{width:100%;height:clamp(255px,78vw,420px);position:relative;margin-top:8px}
+.cp-stage canvas,.cp-stage img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;touch-action:none;cursor:grab}
+.cp-stage canvas:active{cursor:grabbing}
+.cp-stage canvas:focus-visible{outline-offset:-4px;outline-color:white}
+.cp-scene-tools{display:flex;gap:8px}
+.cp-app .cp-scene-tools button,.cp-app .cp-retry{width:44px;min-height:44px;padding:0;border-radius:50%;background:#36182b78;color:white;border:1px solid #ffffff5e}
+.cp-app .cp-retry{width:auto;border-radius:14px;padding:8px 14px;margin:0 0 12px}
+.cp-scene-tools svg{width:19px}
+.cp-hint{font-size:.875rem;color:#fff7ef;display:flex;align-items:center;gap:7px;padding:10px 0 14px}
+.cp-slider{display:flex;align-items:center;gap:12px}
+.cp-app .cp-slider button{width:46px;background:var(--mint);font-size:1.4rem;flex:none;padding:0;border:0}
+.cp-app .cp-slider input[type=range]{padding:0;accent-color:var(--teal);min-width:0;flex:1;height:44px;border:0;cursor:pointer;background:none}
+.cp-app .cp-size{color:var(--teal);font-weight:650}
+.cp-app details,.cp-note,.cp-appointment,.cp-app .cp-fields>div{border-top:1px solid var(--line);padding:12px 0}
+.cp-app details{padding:0}
+.cp-app summary{display:list-item;cursor:pointer;color:var(--teal);font-weight:640;line-height:1.5;padding:14px 0;font-size:1rem;list-style:disclosure-closed inside}
+.cp-app details[open]>summary{list-style:disclosure-open inside}
+.cp-app details[open]>:not(summary){margin-bottom:7px}
+.cp-app .cp-note{display:block}
+.cp-app .cp-note+.cp-note{padding-top:14px}
+.cp-note h4,.cp-note small{display:block;margin-bottom:5px}
+.cp-prewrap{white-space:pre-wrap;line-height:1.65;margin-bottom:8px}
+.cp-app .cp-appointment{align-items:flex-start;padding:16px 0;color:var(--ink)}
+.cp-app .cp-appointment>div{min-width:0}
+.cp-app .cp-fields>div{display:grid;grid-template-columns:40% 1fr;gap:12px}
+.cp-app .cp-fields dd{text-align:right;font-weight:600;min-width:0}
+.cp-status{display:inline-block;padding:4px 8px;background:#fff0d9;color:#855018;border-radius:8px;font-size:.8125rem;font-weight:550;margin-top:5px}
+.cp-status.reviewed{color:#11624d;background:var(--mint)}
+.cp-app .cp-source{display:flex;justify-content:flex-start;width:fit-content}
+.cp-app label{display:block;font-size:.9375rem;color:var(--ink);font-weight:600;margin-top:15px}
+.cp-app input:not([type=range]){font:inherit;font-size:1rem;display:block;width:100%;border:1px solid #b7c9c5;color:var(--ink);background:#fff;border-radius:12px;padding:12px;margin-top:6px;min-height:50px}
+.cp-app .cp-primary{width:100%;margin:18px 0 10px;min-height:52px;font-size:1rem}
+.cp-app form .cp-muted,.cp-app form .cp-error{margin-top:9px}
+.cp-app.cp-login{display:flex;align-items:center;justify-content:center;flex-direction:column;max-width:none;gap:14px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 14px 18px;background:linear-gradient(150deg,#e6f5f0,#f8f9f7 63%,#fff0e9)}
+.cp-app .cp-welcome{width:min(100%,450px);padding:0;gap:0;overflow:hidden;box-shadow:0 12px 40px #0e453a11}
+.cp-banner{padding:26px 22px;min-height:202px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.cp-banner h1{font:600 clamp(1.53rem,7vw,1.9rem)/1.12 Georgia,serif;color:#18423f;letter-spacing:-.04em}
+.cp-welcome form{padding:25px 22px 10px}
+.cp-password{display:block;position:relative}
+.cp-app .cp-password input{padding-right:52px}
+.cp-password button{position:absolute;right:2px;top:2px;border:0;background:transparent}
+.cp-password svg{width:20px}
+.cp-app .cp-download{font-size:.875rem}
+.cp-welcome details{border:0;margin-top:0}
+.cp-welcome summary{text-align:center;font-size:.9375rem}
+@media(min-width:560px){
+ .cp-cover{min-height:234px;padding-left:30px;background-size:auto 125%;background-position:right 21%}
+ .cp-cover h2 small{display:inline;margin-left:12px}
+ .cp-cover:before{background:linear-gradient(90deg,#ffebe6 27%,transparent 60%)}
+ .cp-app .cp-nav{border-radius:22px 22px 0 0;border:1px solid var(--line)}
+ .cp-app .cp-main{padding-left:22px;padding-right:22px}
+ .cp-app .cp-growth{padding:20px}
+}
+@media(max-width:365px){
+ .cp-app .cp-main{padding-left:11px;padding-right:11px}
+ .cp-app .cp-nav button{font-size:.75rem}
+ .cp-app .cp-card{padding:14px}
+ .cp-cover,.cp-banner{background-size:auto 100%;background-position:47% center;padding-left:14px}
+ .cp-banner h1{font-size:1.41rem}
+ .cp-grid{gap:8px}
+ .cp-app .cp-feature{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.cp-app *{transition:none!important}}
+
+/* Group each visit, separate instructions from status, and leave enough
+   room for long patient data, large fonts and Android gesture navigation. */
+.cp-app {--paper:#edf4f3;--line:#d4e2df;--ink:#173736;--dim:#4c6465;--teal:#00695f}
+.cp-app .cp-header {background:white;border-bottom:1px solid var(--line);padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px}
+.cp-app .cp-main {padding:16px 15px calc(112px + env(safe-area-inset-bottom,0px));gap:15px}
+.cp-app .cp-main>h1 {font-size:1.62rem;line-height:1.22;margin:2px 2px 3px;letter-spacing:-.035em}
+.cp-app .cp-card {border:1px solid #d1e0dd;border-radius:19px;box-shadow:0 3px 9px #1b4e4408}
+.cp-app .cp-panel {padding:15px;gap:12px}
+.cp-app .cp-section-title {display:flex;align-items:center;gap:10px;margin:0 0 1px;line-height:1.28;font-size:1.12rem;letter-spacing:-.02em;font-weight:700}
+.cp-app .cp-emblem {width:37px;height:37px;flex:none;display:grid;place-items:center;border-radius:12px;background:#dcf3eb;color:#006558}
+.cp-app .cp-emblem.blue {background:#e6effc;color:#315d9a}
+.cp-app .cp-emblem.apricot {background:#fcebe1;color:#a3482b}
+.cp-app .cp-card .cp-empty {padding:11px 13px;background:#f5f8f8;border:1px dashed #c5d5d2;border-radius:12px;font-size:.94rem;color:var(--dim);line-height:1.45}
+.cp-app .cp-info {display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border-radius:12px;background:#eef5fc;border:1px solid #d4e5f6;color:#2e5375}
+.cp-info svg {margin-top:2px}
+.cp-app .cp-info p {font-size:.9rem;line-height:1.47;color:inherit;font-weight:450}
+.cp-app .cp-urgent {background:#fff2ed;border-color:#f6d8ca;color:#813e2d}
+.cp-app .cp-entry {border:1px solid #cce4dc;border-left:4px solid #118475;border-radius:12px;background:#f0faf6;padding:13px;display:grid;gap:7px;grid-template-columns:minmax(0,1fr);align-items:start}
+.cp-app .cp-entry h4 {font-weight:700;line-height:1.35;color:#105a51}
+.cp-app .cp-entry .cp-prewrap {margin:0;line-height:1.48;font-size:1rem}
+.cp-app .cp-entry small,.cp-app .cp-place small {display:block;line-height:1.45;font-size:.875rem;color:#526767}
+.cp-app .cp-status {display:inline-flex;align-items:center;gap:5px;justify-self:start;width:fit-content;max-width:100%;padding:5px 9px;border-radius:10px;font-size:.8125rem;line-height:1.35;font-weight:600;border:1px solid #f3d59e;color:#794715;background:#fff3df}
+.cp-app .cp-status.reviewed {color:#115c4e;background:#daf2e8;border-color:#bce6d7}
+.cp-entry .cp-status,.cp-measures .cp-status {margin:0}
+.cp-app details.cp-visitbox,.cp-app details.cp-fold {border:1px solid #cbdedb;background:#fff;border-radius:13px;overflow:hidden;padding:0}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary {display:flex;gap:9px;align-items:center;min-height:52px;list-style:none;font-size:.96rem;line-height:1.4;color:var(--ink);font-weight:650;background:#f6f9f9;padding:12px}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary::-webkit-details-marker {display:none}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary::marker {content:""}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary:focus-visible {outline-offset:-4px}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary>span {min-width:0;flex:1}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary>svg {color:var(--teal)}
+.cp-app :is(.cp-visitbox,.cp-fold)>summary>b {font-size:.813rem;line-height:1.3;font-weight:650;color:#155b52;min-width:25px;padding:4px 7px;background:#dfefec;border-radius:9px;text-align:center}
+.cp-app .cp-visitbox>summary {background:#e5f5f0;color:#0e544b}
+.cp-app .cp-visitbox>summary>b {background:white}
+.cp-app :is(.cp-visitbox,.cp-fold)[open]>summary {border-bottom:1px solid #d3e5e1}
+.cp-app details[open]>summary .cp-caret {transform:rotate(180deg)}
+.cp-app details[open]>.cp-visitbody,.cp-app details[open]>.cp-inside {display:flex;flex-direction:column;gap:12px;padding:12px;margin:0;min-width:0}
+.cp-app .cp-place {display:flex;align-items:flex-start;gap:8px;line-height:1.4}
+.cp-place>svg {color:var(--teal);margin-top:2px}
+.cp-app .cp-place small {margin-top:3px}
+.cp-app .cp-measures {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.cp-app .cp-measures>div {padding:11px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border-radius:12px;background:#f5f8fc;border:1px solid #dce5ed}
+.cp-app .cp-measures dt {color:#445b71;font-weight:550;font-size:.875rem}
+.cp-app .cp-measures dd {display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.cp-measures dd strong {font-size:1.125rem;line-height:1.35;white-space:pre-wrap}
+.cp-app .cp-contact {flex-direction:column;align-items:flex-start;gap:2px;background:#edf8f5;border:1px solid #cfebe3;border-radius:12px;text-decoration:none;padding:11px 13px}
+.cp-app .cp-contact span {color:var(--dim);font-size:.875rem;font-weight:500}
+.cp-app .cp-meals>div {padding:10px 0;border-top:1px solid var(--line)}
+.cp-app .cp-meals dt {font-weight:650;color:var(--teal)}
+.cp-app .cp-tasks {background:#f7faf9;border:1px solid var(--line);border-radius:13px;padding:0 12px}
+.cp-app .cp-tasks label {display:flex;align-items:flex-start;gap:11px;padding:13px 0;min-height:48px;margin:0;font-size:.97rem;line-height:1.45;font-weight:450;cursor:pointer}
+.cp-tasks label+label {border-top:1px solid var(--line)}
+.cp-app .cp-tasks input[type=checkbox] {appearance:auto;accent-color:var(--teal);flex:none;width:20px;height:20px;min-height:0;margin:1px 0 0;padding:0;cursor:pointer}
+.cp-tasks input:checked+span {text-decoration:line-through;color:var(--dim)}
+.cp-app .cp-appointment,.cp-app .cp-note {background:#f5f9f8;border:1px solid #d6e4e1;border-radius:14px;padding:12px}
+.cp-app .cp-fields>div {padding:11px 5px}
+.cp-app .cp-fields>div:nth-child(odd) {background:#f5f9f8}
+.cp-app .cp-nav {padding:6px 5px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #c5d9d5}
+.cp-app .cp-nav button {font-size:.813rem;line-height:1.3}
+.cp-app .cp-nav button[aria-current] {background:#d9f3eb}
+.cp-app .cp-grid button {min-width:0}
+@media(max-width:365px){
+ .cp-app .cp-main {padding-left:12px;padding-right:12px;gap:13px}
+ .cp-app .cp-panel {padding:13px;gap:11px}
+ .cp-app .cp-section-title {font-size:1.06rem}
+ .cp-app .cp-nav button {font-size:.75rem}
+ .cp-app .cp-header {padding-left:13px;padding-right:13px}
+ .cp-app .cp-grid .peach {padding:9px 6px}
+ .cp-app :is(.cp-visitbox,.cp-fold)>summary {gap:7px;padding:11px 10px}
+}
+@media(max-width:340px){
+ .cp-app .cp-header>div {gap:4px}
+ .cp-app .cp-brand {font-size:1.2rem}
+ .cp-app .cp-section-title {font-size:1rem}
+ .cp-app .cp-grid:has(.peach) {grid-template-columns:1fr}
+}
+@media(min-width:560px){
+ .cp-app .cp-panel {padding:20px;gap:15px}
+ .cp-app .cp-main {padding-left:22px;padding-right:22px}
+ .cp-app .cp-section-title {font-size:1.22rem}
+}
+
