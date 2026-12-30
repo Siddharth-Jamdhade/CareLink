@@ -1,17 +1,33 @@
-# CareLink linked patient application
+# CareLink Patient for Android 1.2
 
-Patient web app: https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/mobile
+[Download the hospital-linked APK](https://github.com/Siddharth-Jamdhade/CareLink/raw/refs/heads/main/CareLink-Patient-1.2.apk) · [Android source patch](CareLink-Android-1.2.patch) · [Patient website](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/mobile)
 
-Android 1.1 test APK: `output/CareLink-Patient-1.1.apk`, also published at `/downloads/CareLink-Patient-1.1.apk`.
+Install over the original **CareLink** 1.1 test build. This updates `in.carelink.mobile` to version code 3. CareLink Preview is a different, offline app. The new test build is signed with the same Android debug certificate as the original. Use a fictional hospital-issued test account for validation. Do not distribute this debug build for clinical use.
 
-Use the username and password already issued by the hospital portal. Each session is fixed to one patient; there is no patient directory in the mobile app. Hospital updates, including retained cloud history, appear after refresh. The hospital Start consultation form now includes care-plan, individual diet-plan and appointment details for the patient app. Missing data stays marked not recorded. The app does not invent personalised treatment or appointments. The 3D model is an educational stage illustration covering weeks 12–40, not a patient scan.
+APK SHA-256: `15d8a87493149fddb76766c612c8e022e4383333eada9d62a41709448723a492`
 
-The existing Android binary pointed to `carelink-app.onrender.com`. Install the updated APK to switch it to the linked cloud patient app. Package name stays `in.carelink.mobile`; versionCode is 2 and versionName is 1.1. This is a debug-signed test build, not a store release. Signature and manifest were checked with Android SDK tools. The APK was built successfully; it has not been tested on a physical Android device.
+## Hospital connection
 
-The Sites patient application shares D1 patient accounts and R2 documents with the hospital, using separate patient-session cookies. No Render deployment is needed for this app. The original React/FastAPI staff application remains a separate legacy system; its login page source has a link to the new patient app but that legacy Render frontend has not been redeployed.
+The APK packages the React screens, styles, educational WebGL model, preview image and assets. The app reads the hospital origin from the existing Capacitor configuration at build time. The hospital provides the patient session, appointments, care and diet plans, records and original documents via the existing HTTPS `/api/patient/` routes. Login requires an internet connection. The screen refreshes on return to the app, on manual refresh and once per minute while visible. Acknowledgements and callback requests are submitted to the hospital. The visit checklist is local to the current session.
 
-Hospital access now checks the server-configured staff/doctor email allowlists (`CARELINK_STAFF_EMAILS`, `CARELINK_DOCTOR_EMAILS`), rather than accepting any signed-in ChatGPT visitor. Existing approved doctor email remains authorised. To authorise additional hospital staff, add their verified platform sign-in email to CARELINK_STAFF_EMAILS. This does not grant doctor approval rights.
+The patient website and its hosted download are managed separately. This Android release does not change the deployed website, hospital staff sign-in, database schema, or clinical records. The existing hospital access controls still apply. The educational model covers weeks 12–40 and is not a patient scan.
 
-Build: run `npx cap copy android` in `carelink-handoff/frontend/carelink-app`, then `android/gradlew.bat assembleDebug`. Gradle wrapper is pinned to verified official Gradle 9.5.0 (Java 25 compatible; Android plugin 8.13 works). The desktop sandbox's long TEMP path caused Java selector errors; the successful build used JAVA_HOME pointing to Android Studio's jbr and a shorter workspace TEMP/TMP path under output/jtmp. These were process-local overrides only.
+## Build from the source patch
 
-Validation: Sites TypeScript check; 22 unit/regression tests; local HTTP integration with two fictional accounts covering registration credentials, record/file isolation, hospital/RAG denial, CSRF, retained cloud data, logout, password change; browser checks at desktop and 390px width covering login/reload, EDD/progress, 3D render, appointments, history, plans, profile and logout. Screenshot: output/CareLink-patient-mobile.jpg (fictional QA patient).
+From the repository root, run the following once if the patient directory is absent. The patch contains the source changes and three binary assets. It applies to the Android files at commit `e3565d5`.
+
+```powershell
+git apply --check CareLink-Android-1.2.patch
+git apply CareLink-Android-1.2.patch
+cd carelink-handoff/frontend/carelink-app
+npm install --legacy-peer-deps
+npm --prefix patient install
+cd android
+.\gradlew.bat assembleDebug
+```
+
+For the same lightweight SDK build used for the uploaded artifact, run `patient/build-android.ps1` from the app folder after installing the patient dependencies. Set JAVA_HOME and ANDROID_HOME, install build-tools 36.0.0 and platform 36, and use an existing Android debug keystore. Never commit a keystore. A different signer cannot update this build in place.
+
+## Verification
+
+The APK manifest and signature were verified. The client ran against the patient route implementation with an in-memory database and two fictional accounts, including sign-in, refresh after an edit, document isolation, callback requests, logout and password changes. The public endpoint required login. Physical Android testing and an authenticated session against the live deployment remain outstanding.
