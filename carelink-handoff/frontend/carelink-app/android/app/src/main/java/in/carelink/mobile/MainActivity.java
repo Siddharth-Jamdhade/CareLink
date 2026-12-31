@@ -22,21 +22,96 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** The signed APK supplies the UI. Patient requests use the configured hospital origin. */
 public class MainActivity extends Activity {
+    private static final int PATIENT=10;
+    private static final int ENGINE=12, RENDER=13, PAGE=14;
+    private LinearLayout content;
+    private boolean restored;
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);
+        content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(android.view.Gravity.CENTER);
+        content.setBackgroundColor(0xffedf6f3);
+        int p=(int)(24*getResources().getDisplayMetrics().density);
+        content.setPadding(p,p,p,p);
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(content);
+        setContentView(scroll);
+        // Android can restore the launcher underneath an existing patient screen.
+        // Wait for its result before deciding whether to launch a new viewer.
+        restored=state!=null;
+        if(!restored)openApp();
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(restored&&!isFinishing()){
+            restored=false;
+            openApp();
+        }
+    }
+    private void label(String text,int size){
+        TextView v=new TextView(this);
+        v.setText(text);v.setTextSize(size);v.setGravity(android.view.Gravity.CENTER);
+        v.setTextColor(0xff14594f);v.setPadding(0,12,0,22);
+        content.addView(v);
+    }
+    private void action(String text,View.OnClickListener handler){
+        Button b=new Button(this);
+        b.setAllCaps(false);b.setText(text);b.setOnClickListener(handler);
+        content.addView(b,new LinearLayout.LayoutParams(-1,-2));
+    }
+    private void openApp(){
+        content.removeAllViews();
+        label("CareLink",30);
+        label("Opening your patient app…",16);
+        try {
+            startActivityForResult(new Intent(this,PatientActivity.class),PATIENT);
+        }catch(RuntimeException | LinkageError e){recover(ENGINE);}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=PATIENT)return;
+        restored=false;
+        // System Back, including predictive Back, can return RESULT_CANCELED.
+        if(result==ENGINE||result==RENDER||result==PAGE)recover(result);
+        else finishAndRemoveTask();
+    }
+    private void recover(int code){
+        content.removeAllViews();
+        label("CareLink",30);
+        label(code==ENGINE?"Android could not start the app viewer. Check Android System WebView in the Play Store.":
+              code==RENDER?"The app viewer stopped. Try again or use the patient website.":
+              "The sign-in page could not load. Try again or use the patient website.",17);
+        action("Try again",v->openApp());
+        action("Open hospital website",v->{
+            try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(HospitalConfig.PATIENT_URL)));}
+            catch(RuntimeException e){Toast.makeText(this,"No browser available",Toast.LENGTH_LONG).show();}
+        });
+        label("CareLink 1.2.6  ·  CL-"+code,13);
+    }
+
+    // Keep the native launcher usable if the WebView provider terminates its host.
+    public static final class PatientActivity extends Activity {
     private WebView web;
-    private String origin;
+    private PatientSession session;
+    private static final String origin=HospitalConfig.ORIGIN;
     private static final String PREFIX="/_carelink_android/";
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Dialog viewer;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        setResult(RESULT_OK);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        try(BufferedReader reader=new BufferedReader(new InputStreamReader(getAssets().open("carelink/origin.txt"),"UTF-8"))){
-            origin=reader.readLine();
-            Uri uri=Uri.parse(origin);
-            if(!"https".equals(uri.getScheme())||uri.getHost()==null||!origin.equals("https://"+uri.getHost()))throw new IOException();
-        }catch(IOException e){finish();return;}
+        try {startViewer();}
+        catch(RuntimeException | LinkageError e){fail(ENGINE);}
+    }
+    private void fail(int code){if(!isFinishing()){setResult(code);finish();}}
+    private void startViewer(){
         FrameLayout frame=new FrameLayout(this);
         web=new WebView(this);
+        final WebView current=web;
+        web.setSaveEnabled(false);
         frame.addView(web);
         frame.setOnApplyWindowInsetsListener((v,i)->{
             v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
@@ -49,32 +124,50 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+        CookieManager cookies=CookieManager.getInstance();
+        cookies.setAcceptThirdPartyCookies(web,false);
+        session=new PatientSession(current);
+        current.addJavascriptInterface(session,"CareLinkSession");
         web.setWebViewClient(new WebViewClient(){
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+                if(view!=web)return true;
+                session.close();
+                frame.removeView(view);
+                web=null;
+                view.destroy();
+                fail(RENDER);
+                return true;
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err){
+                if(view==web&&req.isForMainFrame())fail(PAGE);
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
                 Uri u=req.getUrl();
                 if(!sameHospital(u))return blocked();
                 String path=u.getEncodedPath();
+                if(req.isForMainFrame()&&!(PREFIX+"index.html").equals(path))return blocked();
                 if(path.startsWith(PREFIX)){
                     String file=path.substring(PREFIX.length());
                     String type;
+                    int resource;
                     switch(file){
-                        case "index.html": type="text/html";break;
-                        case "patient.js": type="application/javascript";break;
-                        case "patient.css": type="text/css";break;
-                        case "care-mother.webp":case "growth-v2.webp":type="image/webp";break;
-                        case "growth-v2.bin":type="application/octet-stream";break;
+                        case "index.html": resource=R.raw.patient_index;type="text/html";break;
+                        case "patient.js": resource=R.raw.patient_script;type="application/javascript";break;
+                        case "patient.css": resource=R.raw.patient_style;type="text/css";break;
+                        case "care-mother.webp": resource=R.raw.care_mother;type="image/webp";break;
+                        case "growth-v2.webp": resource=R.raw.growth_image;type="image/webp";break;
+                        case "growth-v2.bin": resource=R.raw.growth_model;type="application/octet-stream";break;
                         default:return blocked();
                     }
-                    try{return new WebResourceResponse(type,type.startsWith("text/")||file.endsWith(".js")?"UTF-8":null,getAssets().open("carelink/"+file));}
-                    catch(IOException e){return blocked();}
+                    String encoding=type.startsWith("text/")||file.endsWith(".js")?"UTF-8":null;
+                    return new WebResourceResponse(type,encoding,getResources().openRawResource(resource));
                 }
                 if(!req.isForMainFrame()&&path.matches("/api/patient/(me|login|logout|password|acknowledge)"))return null;
                 return blocked();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
                 Uri u=req.getUrl();
-                if(!req.isForMainFrame())return true;
+                if(view!=web||!req.isForMainFrame())return true;
                 if(sameHospital(u)&&"/api/patient/file".equals(u.getEncodedPath())&&u.getQueryParameter("document")!=null){
                     openDocument(u);return true;
                 }
@@ -83,11 +176,18 @@ public class MainActivity extends Activity {
                         startActivity(new Intent(Intent.ACTION_VIEW,u));
                     else if("tel".equals(u.getScheme())&&u.getSchemeSpecificPart().matches("[+0-9]+"))
                         startActivity(new Intent(Intent.ACTION_DIAL,u));
-                }catch(android.content.ActivityNotFoundException e){Toast.makeText(MainActivity.this,"No compatible app installed",Toast.LENGTH_SHORT).show();}
+                }catch(android.content.ActivityNotFoundException e){Toast.makeText(PatientActivity.this,"No compatible app installed",Toast.LENGTH_SHORT).show();}
                 return true;
             }
         });
+        // The interceptor serves this packaged page under the hospital HTTPS origin.
         web.loadUrl(origin+PREFIX+"index.html");
+        web.postDelayed(()->{
+            if(web!=current||isFinishing()||isDestroyed())return;
+            web.evaluateJavascript("!!document.querySelector('#root > *')",ok->{
+                if(!"true".equals(ok)&&web==current&&!isDestroyed())fail(PAGE);
+            });
+        },12000);
     }
     private boolean sameHospital(Uri u){return "https".equals(u.getScheme())&&origin.equals("https://"+u.getEncodedAuthority());}
     private WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,new ByteArrayInputStream(new byte[0]));}
@@ -159,9 +259,37 @@ public class MainActivity extends Activity {
             finally{if(tmp!=null)tmp.delete();if(c!=null)c.disconnect();}
         });
     }
-    @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+    @Override protected void onPause(){
+        if(web!=null)web.onPause();
+        super.onPause();
+    }
+    @Override protected void onStop(){
+        super.onStop();
+        // Clear visible records. A new viewer verifies the saved login with the hospital.
+        if(session!=null)session.close();
+        if(viewer!=null)viewer.dismiss();
+        if(web!=null){
+            WebView previous=web;
+            web=null;
+            if(previous.getParent() instanceof android.view.ViewGroup)
+                ((android.view.ViewGroup)previous.getParent()).removeView(previous);
+            previous.destroy();
+        }
+    }
+    @Override protected void onRestart(){
+        super.onRestart();
+        try {startViewer();}
+        catch(RuntimeException | LinkageError e){fail(ENGINE);}
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(web!=null){
+            web.onResume();
+            web.evaluateJavascript("window.dispatchEvent(new Event('carelink-resume'))",null);
+        }
+    }
     @Override protected void onDestroy(){if(viewer!=null)viewer.dismiss();else worker.shutdown();if(web!=null)web.destroy();super.onDestroy();}
+    }
 }
 
 

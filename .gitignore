@@ -33,3 +33,15 @@ carelink-handoff/backend/kb_stats.*.tmp
 
 # Office lock files
 ~$*
+
+# Patient data and local developer output
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.p12
+*.pem
+.dev.vars*
+card_patients.json
+output/jtmp/
+carelink-handoff/frontend/carelink-app/android/app/src/main/assets/carelink/

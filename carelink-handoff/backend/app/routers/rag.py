@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 from datetime import datetime, timezone
 from typing import Literal
 import httpx
@@ -9,10 +10,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import RagCase, RagEntry
+from ..models import RagCase, RagEntry, Patient
 from ..security import current_account, require_patient, allowed_ids
 from rag_pipeline import get_rag_suggestion
-from rag_knowledge import danger_signs
+from rag_knowledge import danger_signs, entry_key
 from feedback_loop import add_verified_case_to_kb
 
 router = APIRouter()
@@ -39,10 +40,16 @@ class ConfirmInput(BaseModel):
     was_edited: bool = False
     original_confidence: int = Field(default=0, ge=0, le=100)
 
+class SharedInstruction(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    answer: str = Field(min_length=8, max_length=320, pattern=r"^[\p{L}\p{M} ,.!?()'’-]+$")
+    confirmed: Literal[True]
+
 class VerifyInput(BaseModel):
     case_id: str
     action: Literal['APPROVE', 'CORRECT']
     corrected_form: dict | None = None
+    template_guide: Literal['fields','source','timing','units','followup'] | SharedInstruction = 'fields'
 
 def staff(account):
     if account.role not in ('staff', 'clinician'):
@@ -73,7 +80,7 @@ async def status(db: Session = Depends(get_db), account=Depends(current_account)
     try:
         col = await asyncio.to_thread(collection)
         total = await asyncio.to_thread(col.count)
-        feedback = await asyncio.to_thread(col.get, where={'source': 'doctor_verified'}, include=[])
+        feedback = await asyncio.to_thread(col.get, where={'pattern_version': 2}, include=[])
         feedback_count = len(feedback['ids'])
     except Exception:
         total, feedback_count = 0, 0
@@ -105,7 +112,7 @@ async def confirm(body: ConfirmInput, db: Session = Depends(get_db), account=Dep
         return {'success': True, 'record_id': row.record_id}
     validate_form(body.confirmed_form)
     data = json.loads(row.data_json)
-    if danger_signs(body.confirmed_form) or body.confirmed_form.get('documented_diagnosis') or body.confirmed_form.get('documented_medications'):
+    if entry_key(data['input']) != entry_key(body.confirmed_form) or danger_signs(body.confirmed_form) or body.confirmed_form.get('documented_diagnosis') or body.confirmed_form.get('documented_medications'):
         data['suggestion']['route_to_doctor'] = True
         row.urgency = 1 if danger_signs(body.confirmed_form) else row.urgency
     data['edited_form'] = body.confirmed_form
@@ -157,6 +164,15 @@ async def verify(body: VerifyInput, db: Session = Depends(get_db), account=Depen
         raise HTTPException(422, 'Provide the corrected form.')
     form = body.corrected_form if body.action == 'CORRECT' else data.get('edited_form', data['suggestion']['pre_filled_form'])
     validate_form(form)
+    guide = body.template_guide
+    if isinstance(guide, SharedInstruction):
+        answer = guide.answer.strip().lower()
+        patient = db.get(Patient, row.patient_id)
+        private = (patient.name or '').split() + [form.get(k, '') for k in ('observations','documented_diagnosis','documented_medications','tests_followups')]
+        if len(answer) < 8 or any(len(str(v).strip()) >= 3 and str(v).strip().lower() in answer for v in private) or re.search(
+                r'\b(prescribe|dosage|diagnose|diagnosis|milligrams|mg|mcg|tablets?|capsules|inject|injection|phone|mobile|address|aadhaar|abha)\b', answer):
+            raise HTTPException(422, 'Use a general instruction without patient details or private clinical notes.')
+        guide = guide.model_dump()
     if not row.record_id:
         claimed = db.query(RagCase).filter(RagCase.id == row.id, RagCase.status == 'pending').update({'status': 'reviewing'}, synchronize_session=False)
         db.commit()
@@ -169,7 +185,7 @@ async def verify(body: VerifyInput, db: Session = Depends(get_db), account=Depen
             row.record_id = entry.id
             row.status = 'approved' if body.action == 'APPROVE' else 'corrected'
             row.reviewed_by = account.id
-            data.update({'verified_form': form, 'reviewed_at': datetime.now(timezone.utc).isoformat(), 'feedback_status': 'pending'})
+            data.update({'verified_form': form, 'template_guide': guide, 'reviewed_at': datetime.now(timezone.utc).isoformat(), 'feedback_status': 'pending'})
             row.data_json = json.dumps(data)
             db.commit()
         except Exception:
@@ -177,10 +193,16 @@ async def verify(body: VerifyInput, db: Session = Depends(get_db), account=Depen
             db.query(RagCase).filter(RagCase.id == row.id, RagCase.status == 'reviewing').update({'status': 'pending'})
             db.commit()
             raise HTTPException(503, 'The reviewed entry could not be saved. Please retry.') from None
-    if data.get('feedback_status') != 'complete':
+    if data.get('feedback_status') not in ('complete','review_only'):
         try:
-            await add_verified_case_to_kb(row.id, data['verified_form'])
-            data['feedback_status'] = 'complete'
+            checked = data['verified_form']
+            if (danger_signs(data['input']) or danger_signs(data.get('edited_form') or {}) or danger_signs(checked) or data['suggestion'].get('mandatory_review')
+                    or data['suggestion'].get('danger_signs_detected') or checked.get('documented_diagnosis')
+                    or checked.get('documented_medications') or not data['input']['chief_complaint'].strip()):
+                data['feedback_status'] = 'review_only'
+            else:
+                await add_verified_case_to_kb(row.id, checked, data.get('edited_form') or data['input'], data.get('template_guide','fields'))
+                data['feedback_status'] = 'complete'
         except Exception:
             data['feedback_status'] = 'retry_required'
         row.data_json = json.dumps(data)

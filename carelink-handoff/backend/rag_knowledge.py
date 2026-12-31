@@ -1,4 +1,6 @@
 """Shared ingestion and conservative form policy; never invent patient findings."""
+import hashlib
+import unicodedata
 import json
 import os
 import re
@@ -78,11 +80,32 @@ def form_from_input(data):
             'chief_complaint': data.get('chief_complaint', ''), 'vitals': data.get('vitals', {}), 'symptoms': data.get('symptoms', []),
             'observations': '', 'documented_diagnosis': '', 'documented_medications': '', 'tests_followups': '', 'next_appointment': ''}
 
-def feedback_document(case_id, verified_form):
-    # Only a reusable field structure enters the global KB. Never reuse patient values/notes as training material.
-    fields = sorted(field_paths(verified_form))
-    return {'id': 'verified-' + case_id, 'title': 'Doctor-reviewed data-entry structure',
-            'content': json.dumps({'title': 'Doctor-reviewed data-entry structure', 'field_paths': fields}),
-            'metadata': {'id': 'verified-' + case_id, 'title': 'Doctor-reviewed data-entry structure', 'trimester': str(verified_form.get('trimester', 'Any')),
-                         'source': 'doctor_verified', 'flag_for_doctor': False, 'risk_category': 'Not assessed',
-                         'confidence_note': 'Reviewed form structure only; not a clinical protocol', 'field_paths': json.dumps(fields), 'case_id': case_id}}
+GUIDES = {
+    'fields': 'Check the fields used in the reviewed example. Leave anything undocumented blank.',
+    'source': 'Check each entry against its original source and record any discrepancies.',
+    'timing': 'Record when the concern began, its duration and any documented changes.',
+    'units': 'Check the test name, value, unit and report date against the original report.',
+    'followup': 'Check the recorded follow-up instructions and the next appointment date.',
+}
+
+def entry_key(data):
+    def normal(value):
+        return ' '.join(unicodedata.normalize('NFKC', str(value or '')).lower().split())
+    signature = [data.get('trimester'), data.get('gestational_week'), normal(data.get('chief_complaint')),
+                 sorted({normal(s) for s in data.get('symptoms', []) if normal(s)}),
+                 [k for k in ('bp','pulse','weight') if normal(data.get('vitals', {}).get(k))]]
+    encoded = json.dumps(signature, ensure_ascii=False, separators=(',', ':')).encode()
+    return 'verified-v2-entry-' + hashlib.sha256(encoded).hexdigest()
+
+def feedback_document(case_id, verified_form, source=None, guide='fields'):
+    # Only allow known field names. No form values, case IDs or arbitrary keys go in the shared document.
+    doc_id = entry_key(source or verified_form)
+    fields = [k for k in ('gestational_week','trimester','chief_complaint','symptoms','observations','tests_followups','next_appointment')
+              if verified_form.get(k) not in (None, '', [])]
+    fields += ['vitals.'+k for k in ('bp','pulse','weight') if verified_form.get('vitals', {}).get(k)]
+    answer = guide['answer'].strip() if isinstance(guide, dict) else GUIDES[guide]
+    title = 'Doctor-reviewed entry checklist'
+    return {'id': doc_id, 'title': title,
+            'content': json.dumps({'title': title, 'field_paths': fields, 'answer': answer}),
+            'metadata': {'id': doc_id, 'title': title, 'source': 'doctor_verified', 'pattern_version': 2,
+                         'answer': answer, 'flag_for_doctor': False, 'field_paths': json.dumps(fields)}}

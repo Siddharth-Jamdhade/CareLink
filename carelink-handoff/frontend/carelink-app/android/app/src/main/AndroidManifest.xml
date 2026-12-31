@@ -12,5 +12,8 @@
     <category android:name="android.intent.category.LAUNCHER"/>
    </intent-filter>
   </activity>
+  <activity android:name=".MainActivity$PatientActivity" android:exported="false"
+   android:process=":patient" android:windowSoftInputMode="adjustResize"
+   android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
  </application>
 </manifest>

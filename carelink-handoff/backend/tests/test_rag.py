@@ -1,5 +1,7 @@
 """RAG policy and authenticated workflow tests; no live API or real patient data."""
 import json
+import os
+import tempfile
 import unittest
 from unittest.mock import patch, AsyncMock
 from fastapi import FastAPI
@@ -82,6 +84,39 @@ class RagTests(unittest.TestCase):
         draft = self.draft()
         result = self.client.post('/api/rag/confirm', json={'case_id': draft['case_id'], 'patient_id': 'other', 'confirmed_form': draft['pre_filled_form']})
         self.assertEqual(result.status_code, 403)
+
+    def test_real_review_index_isolated_from_patient_values(self):
+        import chromadb
+        client = chromadb.EphemeralClient()
+        col = client.create_collection('carelink_review_test', embedding_function=None)
+        self.addCleanup(client.delete_collection, col.name)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'CARELINK_KB_STATS_PATH': os.path.join(tmp, 'kb.json')}), \
+                patch('feedback_loop.collection',return_value=col), patch('rag_pipeline.collection',return_value=col), \
+                patch('rag_pipeline.gemini',AsyncMock(side_effect=ValueError('provider unavailable'))) as provider:
+            draft = self.client.post('/api/rag/suggest', json=self.input).json()
+            self.assertTrue(draft['route_to_doctor'])
+            self.account = self.doctor
+            approval = {'case_id':draft['case_id'], 'action':'CORRECT',
+                        'corrected_form':{**draft['pre_filled_form'], 'observations':'Confidential case note'},
+                        'template_guide':{'answer':'Check the date of referral.', 'confirmed':True}}
+            for answer in ('Private number 123456', 'Fictional QA patient', 'Confidential case note'):
+                self.assertEqual(self.client.post('/api/doctor/verify',json={**approval,
+                    'template_guide':{'answer':answer,'confirmed':True}}).status_code,422)
+            reviewed = self.client.post('/api/doctor/verify',json=approval)
+            self.assertEqual(reviewed.json()['feedback_status'],'complete',reviewed.text)
+            self.assertEqual(col.count(),1)
+            self.assertNotIn('Confidential',str(col.get()))
+            self.account = self.staff
+            provider.reset_mock()
+            repeat = self.client.post('/api/rag/suggest',json={**self.input,'chief_complaint':'  ROUTINE   check ',
+                'vitals':{**self.input['vitals'],'weight':67}}).json()
+            self.assertFalse(repeat['route_to_doctor'])
+            self.assertEqual(repeat['template_answer'],'Check the date of referral.')
+            self.assertEqual(repeat['pre_filled_form']['vitals']['weight'],67)
+            self.assertEqual(repeat['pre_filled_form']['observations'],'')
+            self.assertIn('observations',repeat['suggested_fields'])
+            self.assertTrue(self.client.post('/api/rag/suggest',json={**self.input,'danger_signs':['Concern']}).json()['route_to_doctor'])
+            provider.assert_not_called()
 
     def test_missing_sarvam_is_explicit(self):
         with patch.dict('os.environ', {'SARVAM_API_KEY': ''}):

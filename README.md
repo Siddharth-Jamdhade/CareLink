@@ -38,7 +38,7 @@ CareLink brings prescriptions, lab reports, and visit history into a searchable 
 | Recorded walkthrough | [Watch the CareLink demo](https://youtu.be/RzEaBLXmE18) |
 | Hospital workspace | [Open the hospital portal](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/) |
 | Patient web app | [Open CareLink Mobile](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/mobile) |
-| Patient app download | [Download Android 1.2](https://github.com/Siddharth-Jamdhade/CareLink/raw/refs/heads/main/CareLink-Patient-1.2.apk) |
+| Patient app download | [Download Android 1.2.6](https://github.com/Siddharth-Jamdhade/CareLink/raw/refs/heads/main/CareLink-Patient-1.2.6.apk) |
 
 Start with the recorded walkthrough. To try the live workflow with authorised demo accounts, upload a synthetic record in the hospital portal, review the extracted fields, and check the same record in the linked patient account.
 
@@ -54,13 +54,21 @@ Start with the recorded walkthrough. To try the live workflow with authorised de
 
 ## 🔗 Try the Live Project
 
-**Android 1.2** brings the redesigned patient screens and a bundled 3D model to the original app. [Installation, source patch and test notes](MOBILE_PATIENT_LINK.md). The hosted web app is updated separately.
+**Android 1.2.6** remembers the signed-in patient using Android Keystore. Sign out from Profile to clear the saved login. This debug-signed build is for fictional test accounts. [Installation, build and verification](MOBILE_PATIENT_LINK.md).
+
+### What's included
+
+- [CareLink 2.0 proposal](docs/CareLink-2.0.md) for cross-hospital prescription lookup and safe replacement of wristband summaries.
+
+- [Hospital portal source](carelink-hospital-portal) with doctor-reviewed repeat matches for RAG entries and uploaded reports. GitHub publication does not deploy this portal.
+- [Doctor review workflow](RAG_IMPLEMENTATION.md) and [three synthetic reports with an answer key](docs/rag-samples). Use demo patients only.
+- [USB card scanner](carelink-handoff/hardware/RC522_C3_SETUP.md) with duplicate-card protection and a [PowerShell launcher](output/CareLink-Laptop-Scanner.ps1).
 
 | Component | Target User | Live Access URL |
 |---|---|---|
 | 🖥️ **Doctor Hospital Portal** | Doctors, ANMs, Hospital Staff | [Open Hospital Workspace](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/) |
 | 📱 **Patient Mobile Web App** | Expecting Mothers & Families | [Open CareLink Mobile](https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/mobile) |
-| 🤖 **Android Test Build (APK)** | Patient Native Mobile App | [Download CareLink-Patient-1.2.apk](https://github.com/Siddharth-Jamdhade/CareLink/raw/refs/heads/main/CareLink-Patient-1.2.apk) |
+| 🤖 **Android Test Build (APK)** | Patient Native Mobile App | [Download CareLink-Patient-1.2.6.apk](https://github.com/Siddharth-Jamdhade/CareLink/raw/refs/heads/main/CareLink-Patient-1.2.6.apk) |
 | 📊 **Final Submission Presentation** | Evaluators & Reviewers | [`CareLink_WildFire_O2S22M_Final PPT.pptx`](./CareLink_WildFire_O2S22M_Final%20PPT.pptx) |
 | 💻 **Source Code Repository** | Open Source | [github.com/Siddharth-Jamdhade/CareLink](https://github.com/Siddharth-Jamdhade/CareLink) |
 

@@ -12,6 +12,36 @@ const reviewLabels={
 const show=v=>v===null||v===undefined||v===''?'Not recorded':String(v);
 function date(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return show(value);return new Date(value+'T12:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
 import {request} from './client';
+const device=window.CareLinkSession;
+let renewal=null;
+function renewSession(){
+ if(!renewal){
+  renewal=new Promise(resolve=>{
+   const done=event=>{
+    clearTimeout(timer);
+    window.removeEventListener('carelink-renewed',done);
+    resolve(event?.detail||503);
+   };
+   const timer=setTimeout(done,45000);
+   window.addEventListener('carelink-renewed',done);
+   device.renew();
+  }).finally(()=>{renewal=null;});
+ }
+ return renewal;
+}
+async function currentRecord(){
+ let result;
+ try{result=await request('me');}
+ catch(e){
+  if(e.status!==401||!device?.remembered())throw e;
+  const status=await renewSession();
+  if(status===401||status===403)throw e;
+  if(status===429)throw Error('Too many sign-in attempts. Try again in 15 minutes.');
+  if(status!==200)throw Error('Could not reconnect to your hospital. Please try again.');
+  result=await request('me');
+ }
+ return result.patient;
+}
 
 function Brand(){return <div className="cp-brand"><Heart fill="currentColor" size={25}/>CareLink</div>}
 function Status({reviewed}){
@@ -69,30 +99,122 @@ function Visit({visit:v,first}){
  </details>
 }
 export default function PatientApp(){
- const [patient,setPatient]=useState(null),[checking,setChecking]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[tab,setTab]=useState('home'),[preview,setPreview]=useState(null);
- const version=useRef(0),active=useRef(false);
+ const [restoring,setRestoring]=useState(()=>device?.remembered()?'checking':'');
+ const [patient,setPatient]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[tab,setTab]=useState('home'),[preview,setPreview]=useState(null);
+ const version=useRef(0),active=useRef(false),refreshing=useRef(false);
  function invalidate(){
+  device?.forget();
   version.current++; setPatient(null); setPreview(null); setTab('home'); setMessage(''); setVisible(false);
  }
+ useEffect(()=>{
+  if(restoring!=='checking')return;
+  const generation=++version.current;
+  setError('');
+  currentRecord().then(record=>{
+   if(version.current!==generation)return;
+   if(!device.matches(record.id)){
+    invalidate();setError('Your account changed. Please sign in again.');
+   }else setPatient(record);
+   setRestoring('');
+  }).catch(e=>{
+   if(version.current!==generation)return;
+   if(e.status===401||e.status===403){
+    invalidate();setRestoring('');setError('Please sign in again.');
+   }else{setError(e.message);setRestoring('retry');}
+  });
+  return ()=>{version.current++};
+ },[restoring]);
+ useEffect(()=>{
+  const retry=()=>setRestoring(state=>state==='retry'?'checking':state);
+  window.addEventListener('online',retry);
+  return ()=>window.removeEventListener('online',retry);
+ },[]);
  const refresh=useCallback(async()=>{
-  if(active.current)return;
+  if(!patient?.id||active.current||refreshing.current)return;
+  refreshing.current=true;
   const generation=++version.current;
   try{
-   const result=await request('me');
+   const record=await currentRecord();
    if(version.current!==generation)return;
-   setPatient(result.patient);setError('');
+   if(record.id!==patient.id){
+    invalidate();
+    setError('Your account changed. Please sign in again.');
+    return;
+   }
+   setPatient(record);setError('');
   }catch(e){
    if(version.current!==generation)return;
-   if(e.status===401){invalidate();setError('')}else setError(e.message);
-  }finally{setChecking(false)}
- },[]);
+   if(e.status===401||e.status===403){invalidate();setError('Please sign in again.')}else setError(e.message);
+  }finally{refreshing.current=false}
+ },[patient?.id]);
  function startAction(){version.current++;active.current=true;setBusy(true);setError('')}
  function finishAction(){active.current=false;setBusy(false)}
- useEffect(()=>{refresh();},[refresh]);
- useEffect(()=>{if(!patient)return;const focus=()=>{if(document.visibilityState==='visible')refresh();};document.addEventListener('visibilitychange',focus);const timer=setInterval(focus,60000);return()=>{document.removeEventListener('visibilitychange',focus);clearInterval(timer);};},[!!patient,refresh]);
- async function login(event){event.preventDefault();startAction();const form=new FormData(event.currentTarget);try{const result=await request('login',{username:form.get('username'),password:form.get('password')});event.target.reset();setVisible(false);setMessage('');setPatient(result.patient);setTab('home');setPreview(null);}catch(e){setError(e.message);}finally{finishAction();}}
- async function logout(){startAction();try{await request('logout',{});invalidate();}catch(e){if(e.status===401)invalidate();else setError('Sign-out could not complete. '+e.message);}finally{finishAction();}}
- async function changePassword(event){event.preventDefault();startAction();const form=new FormData(event.currentTarget);if(form.get('password')!==form.get('confirm')){setError('New passwords do not match.');finishAction();return;}try{await request('password',{currentPassword:form.get('currentPassword'),password:form.get('password')});invalidate();setMessage('Password changed. Please sign in with your new password.');}catch(e){if(e.status===401)invalidate();setError(e.message);}finally{finishAction();}}
+ useEffect(()=>{
+  if(!patient)return;
+  const visibleRefresh=()=>{if(!document.hidden)refresh()};
+  document.addEventListener('visibilitychange',visibleRefresh);
+  window.addEventListener('carelink-resume',refresh);
+  window.addEventListener('online',visibleRefresh);
+  const timer=setInterval(visibleRefresh,60000);
+  return ()=>{
+   document.removeEventListener('visibilitychange',visibleRefresh);
+   window.removeEventListener('carelink-resume',refresh);
+   window.removeEventListener('online',visibleRefresh);
+   clearInterval(timer);
+  };
+ },[patient?.id,refresh]);
+ async function login(event){
+  event.preventDefault();
+  if(active.current)return;
+  const element=event.currentTarget;
+  const form=new FormData(element);
+  const username=String(form.get('username')).trim();
+  startAction();
+  setMessage('');
+  try{
+   const {patient:record}=await request('login',{username,password:form.get('password')});
+   if(record.username?.toLowerCase()!==username.toLowerCase()){
+    invalidate();
+    throw Error('The account could not be verified. Please sign in again.');
+   }
+   if(device&&!device.remember(record.id,username,form.get('password'))){
+    setMessage('This phone could not save your login. Sign in again next time.');
+   }
+   element.reset();
+   setVisible(false);
+   setPatient(record);
+   setTab('home');
+   setPreview(null);
+  }catch(e){setError(e.message);}
+  finally{finishAction();}
+ }
+ async function logout(){
+  startAction();
+  try{
+   if(!device)await request('logout',{});
+  }finally{invalidate();setRestoring('');finishAction();}
+ }
+ async function authenticatedAction(action,body){
+  try{return await request(action,body);}
+  catch(e){
+   if(e.status!==401||e.message==='Current password is incorrect.'||!device?.remembered())throw e;
+   const current=await currentRecord();
+   if(current.id!==patient.id)throw e;
+   return request(action,body);
+  }
+ }
+ async function changePassword(event){
+  event.preventDefault();startAction();
+  const form=new FormData(event.currentTarget);
+  if(form.get('password')!==form.get('confirm')){setError('New passwords do not match.');finishAction();return;}
+  try{
+   await authenticatedAction('password',{currentPassword:form.get('currentPassword'),password:form.get('password')});
+   invalidate();setMessage('Password changed. Please sign in with your new password.');
+  }catch(e){
+   if(e.status===401&&e.message!=='Current password is incorrect.')invalidate();
+   setError(e.message);
+  }finally{finishAction();}
+ }
  const [tasks,setTasks]=useState({});
  useEffect(()=>setTasks({}),[patient?.id]);
  const [visible,setVisible]=useState(false);
@@ -105,18 +227,38 @@ export default function PatientApp(){
  useEffect(()=>{setLanguage(navigator.language.split('-')[0]);},[]);
  const labels=reviewLabels[language]||reviewLabels.en;
  async function respond(type){
-  if(busy||!patient?.recordReview?.version)return;
+  if(active.current||busy||!patient?.recordReview?.version)return;
   startAction();setMessage('');
   try{
-   const result=await request('acknowledge',{type,version:patient.recordReview.version});
-   setPatient(current=>current?.id===result.patient.id?result.patient:current);
+   const result=await authenticatedAction('acknowledge',{type,version:patient.recordReview.version});
+   if(result.patient.id!==patient.id){
+    invalidate();
+    setError('Your account changed. Please sign in again.');
+    return;
+   }
+   setPatient(result.patient);
    setMessage(type==='callback_requested'?labels.requested:labels.confirmed);
-  }catch(error){if(error.status===401)invalidate();setError(error.message);}
+  }catch(error){
+   if(error.status===401)invalidate();
+   if(error.status===409){
+    active.current=false;
+    await refresh();
+   }
+   setError(error.message);
+  }
   finally{finishAction();}
  }
  function go(next){setError('');setTab(next);setMessage('');window.scrollTo({top:0,behavior:'instant'});}
 
- if(checking)return <main className="cp-app cp-login" role="status"><Brand/><p>Connecting…</p></main>;
+ if(restoring)return <main className="cp-app cp-login">
+  <section className="cp-card"><Brand/>
+   {restoring==='checking'?<p role="status">Opening your records…</p>:<>
+    <p role="alert" className="cp-error">{error}</p>
+    <button className="cp-primary" onClick={()=>setRestoring('checking')}>Try again</button>
+   </>}
+   <button onClick={logout}>Sign out of this account</button>
+  </section>
+ </main>
  if(!patient)return <main className="cp-app cp-login">
   <section className="cp-welcome">
    <div className="cp-banner"><Brand/><h1>Your pregnancy,<br/>one week<br/>at a time.</h1></div>
@@ -184,7 +326,7 @@ export default function PatientApp(){
      {!canModel&&<p>Preview covers weeks 12–40. {week===null?'Your week is not recorded.':'Your recorded week is '+week+'.'}</p>}
     </section>
     <section className="cp-card"><h2>{info.title}</h2><p className="cp-size">{info.size.charAt(0).toUpperCase()+info.size.slice(1)}</p>
-     <ul>{info.body.split(/(?<=\.)\s+(?=[A-Z])/).map((s,i)=><li key={i}>{s}</li>)}</ul>
+     <ul>{info.body.replace(/\.\s+(?=[A-Z])/g,'.\n').split('\n').map((s,i)=><li key={i}>{s}</li>)}</ul>
      <a href={info.nhs_url} target="_self" rel="noreferrer">NHS guide to week {modelWeek} <ArrowUpRight size={16}/></a>
     </section>
    </>}

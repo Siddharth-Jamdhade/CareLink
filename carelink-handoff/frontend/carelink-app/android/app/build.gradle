@@ -7,8 +7,8 @@ android {
         applicationId "in.carelink.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2"
+        versionCode 9
+        versionName "1.2.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -58,7 +58,25 @@ def patientBundle = tasks.register('bundlePatient', Exec) {
     workingDir file('../../patient')
     commandLine 'node', 'build.cjs'
     inputs.files(fileTree('../../patient') { exclude 'node_modules/**' })
+    inputs.file file('../../capacitor.config.json')
     outputs.dir file('src/main/assets/carelink')
+    outputs.file file('../../build/patient-sdk/generated/HospitalConfig.java')
 }
-preBuild.dependsOn(patientBundle)
+def patientResources = tasks.register('preparePatientResources', Copy) {
+    dependsOn(patientBundle)
+    from('src/main/assets/carelink') {
+        rename { n -> ['patient.js':'patient_script.js', 'patient.css':'patient_style.css',
+             'index.html':'patient_index.html', 'care-mother.webp':'care_mother.webp',
+             'growth-v2.bin':'growth_model.bin', 'growth-v2.webp':'growth_image.webp'][n] ?: n }
+    }
+    into layout.buildDirectory.dir('generated/carelink/res/raw')
+}
+def patientConfig = tasks.register('preparePatientConfig', Copy) {
+    dependsOn(patientBundle)
+    from('../../build/patient-sdk/generated/HospitalConfig.java')
+    into layout.buildDirectory.dir('generated/carelink/java/in/carelink/mobile')
+}
+android.sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/carelink/res')
+android.sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/carelink/java')
+preBuild.dependsOn(patientResources, patientConfig)
 

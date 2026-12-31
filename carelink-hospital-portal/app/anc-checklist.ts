@@ -1,0 +1,16 @@
+import {patientVisits,reviewed} from './record-model';
+export const ANC_SOURCE={title:'NHM / MoHFW ANC documentation reference',url:'https://nhm.gov.in/images/pdf/mh-guidelines/protocol_posters_from_FRU_to_MC.pdf',overview:'https://nhm.gov.in/index1.php?lang=1&level=2&sublinkid=822&lid=218',checked:'2026-11-07'};
+const useful=(v:any)=>typeof v==='string'&&v.trim()&&!/^(?:not (?:recorded|documented|done|available)|unknown|unreadable|pending|requested|advised)/i.test(v);
+export function ancChecklist(p:any,visitId?:string){
+ const visits=patientVisits(p),v=visitId?visits.find(x=>x.id===visitId):visits.at(-1);const facts=visits.flatMap(x=>x.fields).filter(f=>useful(f.value));
+ const ga=(v?.fields||[]).filter((f:any)=>f.key==='ga').map((f:any)=>/^\s*(\d{1,2})(?:\s*(?:weeks?|wks?|w))?\s*$/i.exec(f.value)?.[1]).filter(Boolean).map(Number);const unique:number[]=[...new Set<number>(ga as number[])];
+ const week:number|null=unique.length===1?unique[0]:unique.length>1?null:p.ga!==''&&p.ga!=null&&Number.isFinite(+p.ga)?+p.ga:null;const stageSource=unique.length===1?'Source-documented gestational week':unique.length>1?'Conflicting source weeks — confirm the visit stage':'Registration GA reference — confirm the visit stage';
+ const definitions=[{key:'registration',name:'ANC registration',stage:12,find:()=>p.registered?{status:'Reviewed against source'}:null},{key:'first_visit',name:'First ANC visit documentation',stage:12,find:()=>visits.find(x=>x.documents.some((d:any)=>d.extractionStatus==='complete'&&/ANC|prescription|consultation|visit/i.test(d.documentType||'')))?.fields[0]},
+ {key:'blood',name:'Blood group / Rh record',stage:12,find:()=>facts.find(f=>/^(blood|blood_group|rh_factor)$/.test(f.key))},
+ {key:'haemoglobin',name:'Haemoglobin result',stage:12,find:()=>facts.find(f=>/^(hb|haemoglobin|hemoglobin|hgb)$/.test(f.key))},
+ {key:'urine',name:'Urine protein / sugar investigation',stage:12,find:()=>facts.find(f=>/^urine_(protein|sugar|albumin|glucose|test|analysis)|^urinalysis$/.test(f.key))},
+ {key:'gdm',name:'Gestational diabetes screening record',stage:28,window:'24–28 weeks',find:()=>facts.find(f=>/^(ogtt|ogct|gdm|glucose_challenge|glucose_tolerance)/.test(f.key))},
+ ...[['bp','Blood pressure record','^(bp|blood_pressure)$'],['weight','Weight measurement','^weight$'],['hiv','HIV screening record','^hiv'],['syphilis','Syphilis screening record','^(syphilis|vdrl|rpr)'],['thyroid','Thyroid investigation record','^(tsh|thyroid)'],['td','Td / tetanus vaccination record','^(td|tt|tetanus|tetanus_vaccine)'],['ifa','Iron / folic-acid regimen record','^(iron|folic_acid|ifa)'],['calcium','Calcium regimen record','^calcium'],['counselling','Nutrition / birth-preparedness counselling','^(nutrition_counselling|birth_preparedness|counselling)']].map(([key,name,pattern])=>({key,name,stage:0,window:'NHM ANC package · confirm timing with care team',find:()=>facts.find(f=>new RegExp(pattern,'i').test(f.key))}))];
+ const rows=definitions.map(rule=>{const fact=rule.find();return {...rule,find:undefined,status:fact?(reviewed(fact)?'verified':'awaiting_verification'):'missing',due:rule.stage===0||week!==null&&week>=rule.stage};});
+ return {week,stageSource,rows,missing:rows.filter(r=>r.status==='missing'&&(r.due||r.stage===12)).length,reference:ANC_SOURCE};
+}

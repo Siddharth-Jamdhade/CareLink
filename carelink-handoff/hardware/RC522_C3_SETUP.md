@@ -35,7 +35,7 @@ Keep the CareLink backend and frontend running. Create a demo patient and copy i
 Open PowerShell:
 
 ```powershell
-cd "C:\Users\SIDDHARTH\OneDrive\Desktop\Health A thon\carelink-handoff\hardware"
+cd ".\carelink-handoff\hardware"
 python -m pip install pyserial
 python carelink_card_bridge.py --list-ports
 ```
@@ -46,7 +46,7 @@ Close Arduino Serial Monitor; only one program can use the port at a time. Subst
 python carelink_card_bridge.py --port COM5 --enroll "http://localhost:3000/patient/YOUR_ACTUAL_PATIENT_ID"
 ```
 
-Scan the intended card once. The script saves its mapping to `card_patients.json` beside the script, then exits. Repeat enrollment with another patient URL and card if desired. Re-enrolling the same UID replaces its previous mapping.
+Scan the intended card once. The script saves its mapping to `card_patients.json` beside the script, then exits. Repeat enrollment with another patient URL and card if desired. If a card is already linked to a different patient, enrollment leaves the link unchanged and waits for another card. For a deliberate reassignment, verify the original card and the new patient first, then add `--replace-uid EXPECTED_UID` to the enrollment command and scan that exact card.
 
 Then run:
 
@@ -66,3 +66,7 @@ References:
 - https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html
 
 Validation: Python syntax checked. Hardware operation and Arduino compilation have not been verified here.
+
+## PowerShell launcher
+
+From the repository root run `& .\output\CareLink-Laptop-Scanner.ps1 -Enroll`. Paste the intended test patient's wristband URL at the prompt. Use an unregistered card. Repeat for each patient with a different card. For regular scans run `& .\output\CareLink-Laptop-Scanner.ps1`. Both commands default to COM5. Use `-Port COM6` for a different port. Keep the generated card mapping local and close Arduino Serial Monitor first.
