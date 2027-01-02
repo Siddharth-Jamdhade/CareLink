@@ -1,0 +1,16 @@
+{
+  "patient": "DEMO-001",
+  "visit": "DEMO-V001",
+  "date": "2026-11-01",
+  "facility": "DEMO-HOSPITAL-A",
+  "medicines": [
+    {
+      "name": "Fictional item A",
+      "strength": "Test strength",
+      "dose": "Example dose",
+      "route": "Example route",
+      "frequency": "Example schedule",
+      "duration": "Example duration"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "CareLink Prescription Reader",
+  "description": "Choose cloud or NTAG216 on the CareLink patient overview. Open the toolbar reader for offline demo scans.",
+  "version": "1.0.0",
+  "action": {"default_title":"Read CareLink band offline"},
+  "background": {"service_worker":"worker.js"},
+  "content_scripts": [{
+    "matches":["https://carelink-hospital-portal-sj.jamdhadesiddharth69.chatgpt.site/*"],
+    "js":["portal.js"]
+  }],
+  "content_security_policy":{"extension_pages":"script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'"}
+}

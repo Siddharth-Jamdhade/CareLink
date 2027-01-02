@@ -1,0 +1,7 @@
+*.key
+*.bin
+*.whl
+*.exe
+wheelhouse/
+__pycache__/
+*.local.json
